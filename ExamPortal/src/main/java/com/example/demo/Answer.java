@@ -15,21 +15,30 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class Answer {
 	@Id
-	
 	Long aid;
 	String selectedAns;
+	Long testId;
 	String correct;
+	String studentEmail;
 	
-	public Answer(Long aid, String selectedAns, String correct) {
+	
+	
+	
+	
+	public Answer(Long aid, String selectedAns, Long testId, String correct, String studentEmail) {
 		super();
 		this.aid = aid;
 		this.selectedAns = selectedAns;
+		this.testId = testId;
 		this.correct = correct;
+		this.studentEmail = studentEmail;
 	}
+
 	public Answer() {
 		super();
 		// TODO Auto-generated constructor stub
 	}
+
 	public Long getId() {
 		return aid;
 	}
@@ -48,9 +57,37 @@ public class Answer {
 	public void setCorrect(String correct) {
 		this.correct = correct;
 	}
+	public Long getAid() {
+		return aid;
+	}
+	public void setAid(Long aid) {
+		this.aid = aid;
+	}
+
+	public Long getTestId() {
+		return testId;
+	}
+
+	public void setTestId(Long testId) {
+		this.testId = testId;
+	}
+
+	public String getStudentEmail() {
+		return studentEmail;
+	}
+
+	public void setStudentEmail(String studentEmail) {
+		this.studentEmail = studentEmail;
+	}
+
 	@Override
 	public String toString() {
-		return "Answer [id=" + aid + ", selectedAns=" + selectedAns + ", correct=" + correct + "]";
+		return "Answer [aid=" + aid + ", selectedAns=" + selectedAns + ", testId=" + testId + ", correct=" + correct
+				+ ", studentEmail=" + studentEmail + "]";
 	}
+	
+	
+	
+	
     
 }

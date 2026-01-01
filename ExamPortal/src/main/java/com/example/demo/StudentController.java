@@ -1,6 +1,7 @@
 package com.example.demo;
 
 
+import java.io.IOException;
 import java.time.LocalDate;
 
 import java.time.LocalTime;
@@ -8,7 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Iterator;
 import java.util.*;
 
-
+import org.apache.catalina.connector.Request;
 import org.springframework.beans.factory.annotation.Autowired;
 
 
@@ -20,6 +21,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 
 
@@ -50,6 +56,10 @@ public class StudentController {
 	public String batch;
 	public Studentsignup student1;
 	public Long studentId;
+	
+	DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+	
 	//New registration
 	@RequestMapping("registration")
 	public String signIn(Model model) {
@@ -73,7 +83,7 @@ public class StudentController {
 	
 	//Displaying Scheduled tests
 	@PostMapping("loginIn")
-	public String login(@ModelAttribute("student")Studentsignup student, Model model,ScheduleTest test) {
+	public String login(@ModelAttribute("student")Studentsignup student, Model model,ScheduleTest test, HttpSession session ) {
 		 student1=studentrepository.findByEmailAndPass(student.getEmail(), student.getPass());
 		//System.out.println(student1.getBatch()+student1.getBatch());
 		
@@ -84,7 +94,14 @@ public class StudentController {
 			batch=student1.getBatch();
 			studentId=student1.getSid();
 		    model.addAttribute("name",student1.getSname());
-			return "welcome";
+		    session.setAttribute("Logged User", student1.getEmail());
+		    String redirectUrl=(String) session.getAttribute("redirectUrl");
+		    System.out.println(redirectUrl);
+		    if(redirectUrl!=null)
+			   return "redirect:"+redirectUrl;
+		    else {
+		    	return "welcome";
+		    }
 			//}
 			//catch(Exception e) {
 				//System.out.println("------------------------------");
@@ -92,7 +109,11 @@ public class StudentController {
 				//model.addAttribute("tests", schedule);
 				//return "studDashBoard";
 			//}
+			
+			
 		}
+		
+		
 		else {
 			return "signup";
 		}
@@ -106,7 +127,7 @@ public class StudentController {
 		 
 		List<ScheduleTest> schedule=schedulerepository.findAllBySubjectAndBatch(subject,batch);
 		List<ScheduleTest> scheduletest=new ArrayList<ScheduleTest>(schedule);
-		System.out.println(schedule);
+		
 		//System.out.println("-----------------");
 		//System.out.println(schedule);
 		int count=mark.size();
@@ -115,11 +136,15 @@ public class StudentController {
 		//try {
 		for(Marks marks1:mark) {
 			//System.out.println(marks1);
-			for(ScheduleTest schedule1:schedule) {
+			Iterator<ScheduleTest> i1=scheduletest.iterator();
+			
+			while(i1.hasNext()) {
+				ScheduleTest s=i1.next();
 				//System.out.println(marks1);
 				//System.out.println(marks1.getTid()+" "+schedule1.getId());
-				if(marks1.getTid()==schedule1.getId()) {
-					scheduletest.remove(scheduletest.indexOf(schedule1));
+				if(marks1.getTid()==s.getId()){//While more than one subject's tests will get then we should change condition as mark.contain(s)
+					i1.remove();
+					//scheduletest.remove(scheduletest.indexOf(s));
 				
 					
 				}
@@ -202,6 +227,8 @@ public class StudentController {
          if(id==nq+1) {
         	question.setId(id-1);
  			question.setCorrect(cans);
+ 			question.setTestId(tid);
+ 			question.setStudentEmail(email);
  			answerepository.save(question);
 			
 			
@@ -211,8 +238,11 @@ public class StudentController {
 		else if(id!=1) {
 			question.setId(id-1);
 			question.setCorrect(cans);
+			question.setTestId(tid);
+ 			question.setStudentEmail(email);
 			answerepository.save(question);
 			model.addAttribute("questions",nq);
+			
 			//model.addAttribute("list1",l1);
 			return "view";
 			
@@ -235,9 +265,10 @@ public class StudentController {
 	public String totalScore(Model model,@ModelAttribute Answer question,@ModelAttribute AddQuestion add) {
 		ScheduleTest schedule=schedulerepository.findById(tid).orElse(null);
 		String startTime=schedule.getTime();
+		Integer outofMarks=schedule.getMarks();
 		mark1=marksrepository.findByEmailAndTime(email,startTime);
 		 if(mark1.size()<1) {
-		List<Answer> a=answerepository.findAll();
+		List<Answer> a=answerepository.findByTestIdAndStudentEmail(tid,email);
 		Iterator<Answer> i1=a.iterator();
 		Integer score=0;
 		System.out.println("Testid"+tid);
@@ -265,11 +296,11 @@ public class StudentController {
 		}
 		LocalDate currentDate = LocalDate.now();
         LocalTime currentTime = LocalTime.now();
-        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+        
         String dateString = currentDate.format(dateFormatter);
         String timeString = currentTime.format(timeFormatter);
         //String startDate= schedule.getTime();
+        
 		Marks m=new Marks();
 		m.setDate(dateString);
 		m.setTime(timeString);
@@ -278,6 +309,7 @@ public class StudentController {
 		m.setSubject(subject);
 		m.setTid(tid);
 		m.setEmail(email);
+		m.setOutOfMarks(outofMarks);
 		m.setStartDate(startTime);
 		m.setStudentId(studentId);
 		marksrepository.save(m);
@@ -302,11 +334,7 @@ public class StudentController {
         return "studentprofile";
 	}
 	
-	
-	
-	
-	
-	
+		
 	@RequestMapping("alltests/{id}")
 	public String allTest(Model model,@PathVariable Long id) {
 		System.out.println(id);
@@ -325,11 +353,24 @@ public class StudentController {
 	}
 	
 	@RequestMapping("/allAttemptedtests")
-	public String attemptedTest(Model model) {
+	public String attemptedTest(Model model,HttpServletRequest request,HttpServletResponse response) {
 		
+		String requestedUrl= request.getRequestURI();
+		HttpSession session=request.getSession(true);
+		session.setAttribute("redirectUrl", requestedUrl);
+		mark=marksrepository.findByEmail(email);
+		if(email!=null) {
 		model.addAttribute("tests", mark);
-		
 		return "attemptedtest";
+		}
+		else  {
+			
+			
+			return "redirect:loginup";
+			
+			}
+		
+		
 	}
 	
 	@RequestMapping("/check")
@@ -340,4 +381,24 @@ public class StudentController {
 		return "progresschart";
 	}
 	
+	@GetMapping("/{id}/{subject}")
+	public String progressChart(Model model,@PathVariable Long id,@PathVariable String subject) {
+		System.out.println(id+""+subject);
+	  List<Marks> studentMarks=marksrepository.findTop5ByStudentIdAndSubjectOrderByDateDesc(id,subject);
+	  Studentsignup studentinfo=studentrepository.findById(id).orElse(null);
+	  studentMarks.sort((m1,m2)->LocalDate.parse(m2.date,dateFormatter).compareTo(LocalDate.parse(m1.date,dateFormatter)));
+	  for(Marks student:studentMarks) {
+		  System.out.println(student.getMarks());
+		  System.out.println(student.getOutOfMarks());
+		  double percentage=((double) student.getMarks()/student.getOutOfMarks()*100);
+		  System.out.println("per"+percentage);
+		  int markpercentage=(int) percentage;
+		  student.setMarks(markpercentage);
+		  System.out.println(markpercentage);
+	  }
+	  model.addAttribute("student_Info",studentinfo);
+	  model.addAttribute("marks_In_Percentage",studentMarks);
+	  System.out.println(studentMarks);
+		return"newChart";
+	}
 }

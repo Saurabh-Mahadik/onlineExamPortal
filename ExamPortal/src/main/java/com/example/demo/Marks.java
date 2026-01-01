@@ -2,6 +2,11 @@ package com.example.demo;
 
 
 
+import java.sql.Date;
+import java.sql.Time;
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -29,7 +34,15 @@ public class Marks {
 	String email;
 	String startDate;
 	Long studentId;
+	Integer outOfMarks;
 	
+	
+	public Integer getOutOfMarks() {
+		return outOfMarks;
+	}
+	public void setOutOfMarks(Integer outOfMarks) {
+		this.outOfMarks = outOfMarks;
+	}
 	public Marks(Long id, Long tid, String date, String time, Integer marks, String subject, String batch, String email,
 			String startDate, Long studentId) {
 		super();
@@ -128,8 +141,9 @@ public class Marks {
 	public String toString() {
 		return "Marks [id=" + id + ", tid=" + tid + ", date=" + date + ", time=" + time + ", marks=" + marks
 				+ ", subject=" + subject + ", batch=" + batch + ", email=" + email + ", startDate=" + startDate
-				+ ", studentId=" + studentId + "]";
+				+ ", studentId=" + studentId + ", outOfMarks=" + outOfMarks + "]";
 	}
+	
 	
 	
 	
